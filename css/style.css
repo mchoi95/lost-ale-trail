@@ -559,3 +559,12 @@ em { font-style: italic; }
 .btn.small-wide { min-height: 50px; font-size: 16px; }
 .stamp-cell .sticker { position: absolute; right: -6%; top: 44%; width: 34%; transform: rotate(var(--t, 6deg)); filter: drop-shadow(1.5px 0 0 #fffaf0) drop-shadow(-1.5px 0 0 #fffaf0) drop-shadow(0 1.5px 0 #fffaf0) drop-shadow(0 -1.5px 0 #fffaf0) drop-shadow(1px 2px 1px rgba(0,0,0,.28)); pointer-events: none; }
 .still-mc, .still-mc * { animation: none !important; }
+.skip-link { margin-top: 10px; font-size: 14px; }
+.result-row.skipped { opacity: .55; border-style: dashed; }
+.chip.away { opacity: .45; text-decoration: line-through; }
+.whos-here { margin: 6px 0 4px; }
+.whos-here .label { display: block; margin-bottom: 6px; }
+.here-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.here-chip { font-family: var(--type); font-size: 14px; padding: 7px 11px; border: 2px solid #2b1b14; border-radius: 999px; background: #fff3dc; box-shadow: 2px 2px 0 #2b1b14; }
+.here-chip.away { background: transparent; border-style: dashed; box-shadow: none; color: var(--ink-soft); }
+.choice.away { opacity: .5; }

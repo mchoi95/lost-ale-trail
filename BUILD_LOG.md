@@ -183,6 +183,14 @@ Requested after launch: (1) a way to move on mid-game, (2) a Louisville-inspired
     tally → keepsake, exactly like a full game. It only appears once at least one bar has been
     reached, and asks for confirmation.
   - *Let the next person navigate* (map only) passes the navigator turn along.
+- **Skipping players** (requested right after M6):
+  - *Skip a turn:* every "Pass the phone to…" screen in mini-games and the quiz has a "Skip
+    {name} this round" link. A skipped player gets no points for that event and is listed as "sat
+    this one out" in the results; the ranking (and its 5/3/2 points) only counts those who played.
+  - *Sit out / rejoin:* the ⋯ menu has a "Who's playing?" row of name chips. A player who sits out
+    is left out of future turn orders and skipped when it's their turn to navigate, until they're
+    tapped back in. Their points stay put, they still appear in votes (dimmed) and the keepsake, and
+    at least one player always has to stay in.
 - Before/after phone screenshots were taken of the map, a bar visit (sheet → arrival → vote →
   stamp) and the keepsake book. Fixes made from them: the river spilling past the map frame;
   label collisions (river label vs. bridge, Shotgun Hollow vs. Possum's Porch, the racetrack name
