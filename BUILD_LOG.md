@@ -131,6 +131,11 @@ _(appended as work progresses)_
   aloud ~1 min, choosing on the map, passing the phone, the ending), a game takes roughly
   **16–18 min for 2 players and 20–23 min for 6**. The 5-stop and 9-stop options are there if
   the group wants shorter or longer.
+- Deployed to GitHub Pages: https://mchoi95.github.io/lost-ale-trail/ (repo `mchoi95/lost-ale-trail`,
+  served from the `gh-pages` branch, which mirrors `main`). A full automated 6-player game against
+  the live URL passed with no errors, including the postcard export with the self-hosted fonts.
+- Deploy snag: this build session's GitHub access couldn't create repositories (403), so the repo
+  had to be created by hand first; pushing a `gh-pages` branch then switched Pages on automatically.
 
 ---
 
