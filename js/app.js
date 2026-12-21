@@ -90,7 +90,13 @@ function persistViewing(trail) {
   if (i >= 0) db.trails[i] = trail; else db.trails.unshift(trail);
   return Store.save(db);
 }
-function screen(html, cls = '') { app.innerHTML = `<section class="screen ${cls}">${html}</section>`; return app.firstElementChild; }
+const IN_VISIT = ['encounter', 'arrive', 'event', 'ballot'];
+function screen(html, cls = '') {
+  const inVisit = game && game.players && IN_VISIT.includes(game.phase) && !(game.phase === 'event' && game.cur && game.cur.ev && game.cur.ev.stage === 'play');
+  app.innerHTML = `<section class="screen ${cls} ${inVisit ? 'has-float' : ''}">${html}</section>${inVisit ? '<button class="iconbtn float-menu" data-float="menu" aria-label="Menu">\u2026</button>' : ''}`;
+  return app.firstElementChild;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-float="menu"]') && game && game.players) { e.stopPropagation(); openMenu(); } }, true);
 
 /* ---------- sheets ---------- */
 function openSheet(html, onMount) {
@@ -146,11 +152,11 @@ function posterSVG() {
 function screenCover() {
   const cur = db.current, n = db.trails.length;
   screen(`
-    <div class="poster">${posterSVG()}</div>
+    <div class="poster">${KY.poster()}</div>
     <div class="cover-title">
       <span class="kicker">A Fond & Fictional Passport</span>
       <h1>The Lost<br>Ale Trail</h1>
-      <div class="sub">CORDIAL BEND \u00b7 KENTUCKY</div>
+      <div class="sub">CORDIAL FALLS \u00b7 ON THE OHIO</div>
     </div>
     <div class="grow"></div>
     <div class="actions">
@@ -249,8 +255,8 @@ function screenWelcome() {
   const n = game.stops;
   screen(`
     <div class="office-head" style="margin-top:6px"><span class="kicker">Passports issued \u00b7 ${esc(fmtDate(game.date))}</span>
-      <h2 style="margin-top:6px">Welcome to<br>Cordial Bend</h2>
-      <p class="muted" style="font-style:italic;margin-top:6px">${TOWN.population}. Founded ${TOWN.founded} on the bend of the ${TOWN.river}.</p></div>
+      <h2 style="margin-top:6px">Welcome to<br>Cordial Falls</h2>
+      <p class="muted" style="font-style:italic;margin-top:6px">${TOWN.population}. Founded ${TOWN.founded} at the Falls of the ${TOWN.river}.</p></div>
     <hr class="rule star" style="margin:18px 0 20px">
     <ul class="welcome-list">
       <li>${iconSVG('compass', 'var(--oxblood)', 34)}<div><b class="slab" style="font-weight:normal">One phone, passed around.</b> When you\u2019re the navigator, you pick the next bar on the map. We start at Courthouse Square.</div></li>
@@ -283,24 +289,22 @@ function mapSVG() {
   const pins = BARS.map(b => {
     const { x, y } = b.map, isV = visited.includes(b.id);
     const label = b.name.replace(/^The /, '');
-    const lw = label.length * 4.75 + 10;
+    const lw = label.length * 5.2 + 10;
     return `<g class="pin ${isV ? 'visited' : ''} ${here === b.id ? 'here' : ''} ${here === b.id && game.justStamped ? 'just' : ''}" data-bar="${b.id}" role="button" tabindex="0" aria-label="${esc(b.name)}${isV ? ' (visited)' : ''}">
       <circle class="hit" cx="${x}" cy="${y + 6}" r="26"/>
       <circle class="pulse" cx="${x}" cy="${y}" r="17"/>
-      <circle class="badge" cx="${x}" cy="${y}" r="15"/>
+      <circle cx="${x + 2}" cy="${y + 2.5}" r="15" fill="#2b1b14"/><circle class="badge" cx="${x}" cy="${y}" r="15"/>
       <circle class="ring" cx="${x}" cy="${y}" r="12" stroke="${b.color}"/>
       ${iconUse(b.icon, isV ? '#7a6a5a' : b.color, x, y, 16)}
-      <rect class="lbl-bg" x="${x - lw / 2}" y="${y + 17}" width="${lw}" height="12" rx="1.5"/>
+      <rect x="${x - lw / 2 + 1.5}" y="${y + 18.5}" width="${lw}" height="12" rx="2" fill="#2b1b14"/><rect class="lbl-bg" x="${x - lw / 2}" y="${y + 17}" width="${lw}" height="12" rx="1.5"/>
       <text class="lbl" x="${x}" y="${y + 26}" text-anchor="middle">${esc(label)}</text>
       <g class="check" transform="translate(${x + 10} ${y - 12}) rotate(-12)"><g class="check-in"><circle r="7.5" fill="${PAPER}" stroke="${OXBLOOD}" stroke-width="1.6"/><path d="M-3.5 0l2.5 2.6 4.5-5" fill="none" stroke="${OXBLOOD}" stroke-width="2"/></g></g>
     </g>`;
   }).join('');
   const startP = stopsPts[stopsPts.length - 1];
   const walker = `<g id="walker" transform="translate(${startP.x} ${startP.y})"><circle class="walker-glow" r="9"/><circle class="walker" r="5"/></g>`;
-  return `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" id="map" role="img" aria-label="Hand-drawn map of Cordial Bend with ten bars">
+  return `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" id="map" role="img" aria-label="Map of Cordial Falls on the Ohio River with ten bars">
     <defs></defs>${_mapStatic}
-    <text x="292" y="34" text-anchor="middle" class="m-title">Cordial Bend</text>
-    <text x="292" y="45" text-anchor="middle" class="m-title-sub">KENTUCKY \u00b7 EST. 1811</text>
     ${trail}${anim}${pins}${walker}
   </svg>`;
 }
@@ -339,8 +343,9 @@ function openBarSheet(id) {
   const b = barById(id), visited = game.visits.find(v => v.barId === id);
   $$('.pin').forEach(p => p.classList.toggle('selected', p.dataset.bar === id));
   openSheet(`
-    <div class="sheet-sign" style="color:${b.color}"><div class="medal">${iconSVG(b.icon, b.color, 34)}</div>
-      <div><h3 style="color:${b.color}">${esc(b.name)}</h3><div class="est muted">${esc(b.est)}</div></div></div>
+    <div class="sheet-sign" style="color:${b.color}"><div class="sheet-mc">${mascotSVG(b.id, '', 'hello')}</div>
+      <div><h3 style="color:${b.color}">${esc(b.name)}</h3><div class="est muted">${esc(b.est)}</div>
+      <div class="mc-name">${esc(mascotOf(b).name)} \u00b7 the ${esc(MASCOTS[b.id].kind)}</div></div></div>
     <p style="font-style:italic">${esc(b.personality)}</p>
     <p class="type" style="font-size:14px">Behind the bar: <b>${esc(b.bartender.name)}</b><br>On tap: <b>${esc(b.beer.name)}</b></p>
     ${visited ? `<p class="type" style="color:var(--oxblood)">Already stamped, stop no. ${game.visits.indexOf(visited) + 1}. Pick somewhere new.</p>
@@ -384,19 +389,46 @@ function animateWalk() {
 }
 function openMenu() {
   const rows = game.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
+  const midVisit = !!game.cur && !game.cur.recorded && ['walk', ...IN_VISIT].includes(game.phase);
+  const curBar = game.cur ? barById(game.cur.barId) : null;
+  const stamped = game.visits.length + (midVisit ? 1 : 0);
+  const canEnd = stamped > 0 && ['map', 'stamp', 'walk', ...IN_VISIT].includes(game.phase);
+  const lastStop = game.phase === 'stamp' ? game.visits.length >= game.stops : game.visits.length + 1 >= game.stops;
   openSheet(`
-    <h3 style="color:var(--green)">The Scoreboard</h3>
+    <h3 style="color:var(--oxblood)">The Scoreboard</h3>
     <table class="score-table" style="margin:10px 0 16px">${rows.map(r => `<tr><td>${esc(r.p.name)}</td><td class="n">${r.p.score}</td></tr>`).join('')}</table>
     <div class="menu-list">
+      ${midVisit ? `<button class="btn amber small-wide" data-act="skip">Skip to the next stop <span class="arrow">\u2192</span></button>
+        <p class="type muted menu-note">Stamps ${esc(curBar.name)} with the points so far, then on to ${lastStop ? 'last call' : 'the map'}.</p>` : ''}
+      ${canEnd && !(game.phase === 'stamp' && lastStop) ? `<button class="btn small-wide" data-act="end">Call it a night \u263e</button>
+        <p class="type muted menu-note">Ends the trail after ${stamped} stop${stamped === 1 ? '' : 's'} and heads to last call. The keepsake works the same.</p>` : ''}
+      ${game.phase === 'map' && !game.cur ? `<button class="btn ghost" data-act="pass">Let the next person navigate</button>` : ''}
       <button class="btn ghost" data-act="leave">Step away (progress is saved)</button>
       <button class="link" data-act="abandon" style="color:var(--oxblood)">Abandon this trail</button>
     </div>`, sh => {
     sh.onclick = e => {
       const a = e.target.closest('[data-act]')?.dataset.act;
+      if (a === 'skip') { closeSheet(); skipToStamp(); }
+      if (a === 'end' && confirm(`Call it a night after ${stamped} stop${stamped === 1 ? '' : 's'}?`)) { closeSheet(); callItANight(midVisit); }
+      if (a === 'pass') { game.navStart = (game.navStart + 1) % game.players.length; save(); closeSheet(); render(); }
       if (a === 'leave') { game = null; render(); }
       if (a === 'abandon' && confirm('Abandon this trail? Stamps and scores so far will be lost.')) { game = null; db.current = null; Store.save(db); render(); }
     };
   });
+}
+/* Mid-visit: stamp this bar now with whatever was earned, skipping the rest of the visit. */
+function skipToStamp() {
+  const c = game.cur, b = barById(c.barId);
+  if (!c.hl) c.hl = `A quick in-and-out at ${b.name}, stamp first and stories later`;
+  c.ev = c.ev || {}; c.ev.stage = 'done';
+  c.ballot = null;
+  go('stamp');
+}
+function callItANight(midVisit) {
+  if (midVisit) { game.stops = game.visits.length + 1; skipToStamp(); return; }
+  game.stops = Math.max(1, game.visits.length);
+  if (game.phase === 'stamp') { render(); return; }
+  game.cur = null; go('lastcall');
 }
 
 /* ================= ENCOUNTER (on the walk) ================= */
@@ -430,7 +462,7 @@ function screenArrive() {
   const b = barById(game.cur.barId);
   const quizAhead = game.visits.every(v => v.barId !== 'dusty') && b.id !== 'dusty';
   screen(`
-    <div class="scene-wrap">${barScene(b, night())}</div>
+    <div class="scene-wrap">${barScene(b, night())}<div class="arrive-mc">${mascotSVG(b.id, '', 'take')}</div><div class="bubble">${esc(mascotOf(b).hello)}</div></div>
     <div class="bar-sign" style="color:${b.color}"><div class="plate"><h2>${esc(b.name)}</h2><div class="est">${esc(b.est)}</div></div></div>
     <div class="pad">
       <p class="personality">${esc(b.personality)}</p>
@@ -447,15 +479,30 @@ function screenArrive() {
     </div>
     <div class="grow"></div>
     <div class="actions" style="padding-left:18px;padding-right:18px;margin:0"><button class="btn amber" data-act="go">Step Up to the Bar <span class="arrow">\u2192</span></button></div>`, 'arrive');
-  app.onclick = e => { if (e.target.closest('[data-act="go"]')) { game.cur.ev = { stage: 'intro' }; go('event'); } };
+  const mc = $('.arrive-mc');
+  setTimeout(() => mascotReact(mc, 'hello', 2600), T(1300));
+  app.onclick = e => {
+    if (e.target.closest('.arrive-mc')) return mascotReact(mc, 'wink', 1100);
+    if (e.target.closest('[data-act="go"]')) { game.cur.ev = { stage: 'intro' }; go('event'); }
+  };
+}
+function mascotOf(b) { return b.mascot || { name: MASCOTS[b.id].name, hello: 'Howdy!' }; }
+/* Header mascot reacts to whatever just happened; tap it for a wink. */
+function moodKick(mood) {
+  const el = $('.ev-mc'); if (!el) return;
+  el.onclick = () => mascotReact(el, 'wink', 1100);
+  if (mood === 'cheer') mascotReact(el, 'cheer', 2400);
+  else if (mood === 'faint') mascotReact(el, 'faint', 2300);
+  else if (mood !== 'idle') mascotReact(el, mood, 1400);
 }
 function tapHandle(b) {
   return `<svg class="tap-handle" viewBox="0 0 30 46" aria-hidden="true"><path d="M8 2H22L20 30H10Z" fill="${b.color}" stroke="${INK}" stroke-width="1.6"/><rect x="7" y="8" width="16" height="10" rx="1" fill="${PAPER}" stroke="${INK}" stroke-width="1"/><path d="M12 30H18V36H12Z" fill="#9aa0a0" stroke="${INK}" stroke-width="1.4"/><path d="M10 36H20V40H10Z" fill="${INK}"/><circle cx="15" cy="13" r="2.6" fill="${b.accent}"/></svg>`;
 }
 
 /* ================= EVENTS ================= */
-function evHead(b, kicker) {
-  return `<div class="ev-head"><span class="kicker">${esc(kicker || b.name)}</span><h2 style="color:${b.color}">${esc(b.event.title)}</h2></div>`;
+function evHead(b, kicker, mood = 'idle') {
+  setTimeout(() => moodKick(mood), 30);
+  return `<div class="ev-head with-mc"><div class="ev-txt"><span class="kicker">${esc(kicker || b.name)}</span><h2 style="color:${b.color}">${esc(b.event.title)}</h2></div><div class="ev-mc" role="button" aria-label="${esc(mascotOf(b).name)}">${mascotSVG(b.id)}</div></div>`;
 }
 function screenEvent() {
   const b = barById(game.cur.barId), ev = b.event;
@@ -472,7 +519,7 @@ function eventMini(b, ev, st) {
   const order = st.order || (st.order = turnOrder());
   st.scores = st.scores || [];
   if (st.stage === 'intro') {
-    screen(`${evHead(b)}<p class="ev-intro">${esc(ev.intro)}</p>
+    screen(`${evHead(b, '', 'hello')}<p class="ev-intro">${esc(ev.intro)}</p>
       <div class="card"><span class="label">How to play</span><p style="margin:0">${esc(M.how)}</p>
       <p class="type muted" style="margin:8px 0 0;font-size:13px">Everyone takes one turn, starting with ${esc(pname(order[0]))}.</p></div>
       <div class="grow"></div><div class="actions"><button class="btn amber" data-act="go">Let\u2019s Play</button></div>`);
@@ -495,7 +542,7 @@ function eventMini(b, ev, st) {
     });
   } else if (st.stage === 'turnres') {
     const pi = order[st.turn], sc = st.scores[st.turn], more = st.turn < order.length - 1;
-    screen(`${evHead(b, `Turn ${st.turn + 1} of ${order.length}`)}
+    screen(`${evHead(b, `Turn ${st.turn + 1} of ${order.length}`, 'wink')}
       <div class="pass"><div class="hand">${esc(pname(pi))}</div><div class="name" style="font-size:64px">${sc}</div><div class="sub">${esc(M.unit(sc))}. ${esc(M.quip(sc))}</div></div>
       <div class="actions"><button class="btn ${more ? '' : 'amber'}" data-act="go">${more ? `Next: ${esc(pname(order[st.turn + 1]))} <span class="arrow">\u2192</span>` : 'See the Results'}</button></div>`);
     app.onclick = e => {
@@ -505,7 +552,7 @@ function eventMini(b, ev, st) {
     };
   } else if (st.stage === 'results') {
     const rows = st.ranked;
-    screen(`${evHead(b, 'Results')}
+    screen(`${evHead(b, 'Results', 'cheer')}
       <div class="results-list" style="margin-top:14px">${rows.map((r, k) => `<div class="result-row ${r.place === 1 ? 'first' : ''}" style="animation-delay:${k * 90}ms"><span class="place">${r.place}</span><span class="who">${esc(pname(r.pi))}<br><span class="score">${esc(M.unit(r.score))}</span></span><span class="plus">+${r.pts}</span></div>`).join('')}</div>
       <p class="center" style="margin-top:16px;font-style:italic">${esc(st.hlShort)}</p>
       <div class="grow"></div><div class="actions"><button class="btn amber" data-act="go">Collect Your Stamp</button></div>`);
@@ -553,7 +600,7 @@ function eventChoice(b, ev, st) {
     };
   } else {
     const o = st.out;
-    screen(`${evHead(b)}<div class="card torn" style="margin-top:14px"><span class="label">${esc(pname(nav))} chose</span><p style="margin:0;font-family:var(--type)">${esc(o.label)}</p></div>
+    screen(`${evHead(b, '', o.lucky === false ? 'faint' : (o.pts || o.group) ? 'cheer' : 'wink')}<div class="card torn" style="margin-top:14px"><span class="label">${esc(pname(nav))} chose</span><p style="margin:0;font-family:var(--type)">${esc(o.label)}</p></div>
       <div class="outcome" style="margin-top:18px">${o.lucky === true ? '<div class="big">Lucky!</div>' : o.lucky === false ? '<div class="big">Well\u2026</div>' : ''}
       <p class="prose" style="margin-top:8px">${esc(o.text)}</p>
       ${o.pts ? `<span class="points-pop">+${o.pts} ${esc(pname(nav))}</span> ` : ''}${o.group ? `<span class="points-pop" style="background:var(--amber);color:var(--ink)">+${o.group} everyone</span>` : ''}</div>
@@ -589,7 +636,7 @@ function eventVote(b, ev, st) {
     };
   } else if (st.stage === 'follow') {
     const f = ev.followup, w = pname(st.w);
-    screen(`${evHead(b)}<div class="outcome" style="margin-top:12px"><div class="big">${esc(w)}!</div><span class="points-pop">+${BALANCE.voteWinPoints} ${esc(w)}</span></div>
+    screen(`${evHead(b, '', 'cheer')}<div class="outcome" style="margin-top:12px"><div class="big">${esc(w)}!</div><span class="points-pop">+${BALANCE.voteWinPoints} ${esc(w)}</span></div>
       <p class="type center" style="font-size:15px;margin:10px 0">${esc(fill(f.q, { w }))}</p>
       <div class="choice-list">${f.options.map((o, i) => `<button class="choice" data-i="${i}"><span class="letter">${'ABC'[i]}</span>${esc(o.label)}</button>`).join('')}</div>
       <div class="grow"></div><div class="actions">${undoLink(st.undo)}</div>`);
@@ -604,7 +651,7 @@ function eventVote(b, ev, st) {
     };
   } else {
     const w = st.w === null ? null : pname(st.w);
-    screen(`${evHead(b)}<div class="outcome" style="margin-top:16px">
+    screen(`${evHead(b, '', w ? 'cheer' : 'take')}<div class="outcome" style="margin-top:16px">
       ${w ? `<div class="big">${esc(w)}${st.fo ? '' : '!'}</div>` : '<div class="big">A tie!</div>'}
       <p class="prose" style="margin-top:10px">${esc(st.fo ? st.fo.text : w ? fill(ev.after || '', { w }) : 'Democracy is messy. Everybody gets a point for showing up.')}</p>
       ${st.fo ? (st.fo.group ? `<span class="points-pop" style="background:var(--amber);color:var(--ink)">+${st.fo.group} everyone</span>` : `<span class="points-pop">+${st.fo.pts} ${esc(w)}</span>`)
@@ -622,7 +669,7 @@ function undoClick(e, snap) {
 /* ---- quiz: questions about tonight's stories ---- */
 function buildQuiz(n) {
   const fromBars = shuffle([...game.visits.map(v => v.barId), game.cur.barId].flatMap(id => barById(id).trivia.map(t => ({ ...t, src: barById(id).name }))));
-  const lore = shuffle(TOWN.lore.map(t => ({ ...t, src: 'Cordial Bend' })));
+  const lore = shuffle(TOWN.lore.map(t => ({ ...t, src: 'Cordial Falls' })));
   const pool = [...fromBars, ...lore];
   while (pool.length < n) pool.push(...shuffle(pool));
   return pool.slice(0, n).map(q => ({ q: q.q, src: q.src, a: q.a, opts: shuffle([q.a, ...q.wrong]) }));
@@ -644,7 +691,7 @@ function eventQuiz(b, ev, st) {
   } else if (st.stage === 'q' || st.stage === 'a') {
     const pi = order[st.turn], q = st.qs[st.turn], ans = st.ans[st.turn], answered = st.stage === 'a';
     const more = st.turn < order.length - 1;
-    screen(`${evHead(b, `${pname(pi)} \u00b7 Question ${st.turn + 1} of ${order.length}`)}
+    screen(`${evHead(b, `${pname(pi)} \u00b7 Question ${st.turn + 1} of ${order.length}`, answered ? (q.opts[ans] === q.a ? 'cheer' : 'faint') : 'idle')}
       <div class="card torn" style="margin:14px 0"><span class="label">From the margins \u00b7 ${esc(q.src)}</span><p class="slab" style="font-size:19px;margin:0;line-height:1.25">${esc(q.q)}</p></div>
       <div class="choice-list">${q.opts.map((o, i) => `<button class="choice ${answered ? (o === q.a ? 'right' : (i === ans ? 'wrong' : '')) : ''}" data-i="${i}" ${answered ? 'disabled' : ''}><span class="letter">${'ABC'[i]}</span>${esc(o)}</button>`).join('')}</div>
       ${answered ? `<div class="outcome" style="margin-top:14px">${q.opts[ans] === q.a ? `<span class="points-pop">Correct! +${BALANCE.quizCorrect}</span>` : `<p class="type">Not quite. Marigold marks it in pencil, kindly.</p>`}</div>` : ''}
@@ -671,7 +718,7 @@ function eventQuiz(b, ev, st) {
   } else {
     const rows = order.map((pi, k) => ({ pi, ok: st.qs[k].opts[st.ans[k]] === st.qs[k].a }));
     const n = rows.filter(r => r.ok).length;
-    screen(`${evHead(b, 'Graded in pencil')}
+    screen(`${evHead(b, 'Graded in pencil', n ? 'cheer' : 'faint')}
       <div class="outcome" style="margin-top:12px"><div class="big">${n} of ${rows.length}</div><p class="type">${n === rows.length ? 'A perfect notebook. Marigold is visibly moved.' : n ? 'Not bad at all. Marigold awards gold stars.' : 'Marigold says the real knowledge was the friends you made.'}</p></div>
       <div class="results-list" style="margin-top:10px">${rows.map(r => `<div class="result-row ${r.ok ? 'first' : ''}"><span class="place">${r.ok ? '\u2605' : '\u2013'}</span><span class="who">${esc(pname(r.pi))}</span>${r.ok ? `<span class="plus">+${BALANCE.quizCorrect}</span>` : ''}</div>`).join('')}</div>
       <div class="grow"></div><div class="actions"><button class="btn amber" data-act="go">Collect Your Stamp</button></div>`);
@@ -684,7 +731,7 @@ function screenBallot() {
   const B = BALLOTS[game.cur.ballot], b = barById(game.cur.barId);
   const res = game.cur.ballotRes;
   screen(`
-    <div class="ev-head" style="margin-top:8px"><span class="kicker">While we\u2019re here\u2026</span><h2 style="color:var(--green)">Barstool Ballot</h2></div>
+    <div class="ev-head with-mc" style="margin-top:8px"><div class="ev-txt"><span class="kicker">While we\u2019re here\u2026</span><h2 style="color:var(--oxblood)">Barstool Ballot</h2></div><div class="ev-mc">${mascotSVG(b.id)}</div></div>
     <div class="card" style="text-align:center;margin:14px 0 10px"><span class="label">${esc(b.bartender.name)} wants to know</span><p class="slab" style="font-size:20px;margin:0;line-height:1.2">${esc(B.q)}</p></div>
     ${res === undefined ? `<p class="type center muted" style="font-size:13px;margin-bottom:8px">Point on three, then tap the winner.</p>${voteGrid(`<button class="choice wide" data-p="skip">Skip this one</button>`)}`
       : `<div class="outcome" style="margin-top:14px">${res === null ? '<p class="type">Skipped. Some questions are better left at the bar.</p>' : `<div class="big">${esc(pname(res))}</div><span class="points-pop">+${BALANCE.ballotPoints} ${esc(pname(res))}</span><p class="muted" style="font-style:italic">Noted for the record.</p>`}</div>`}
@@ -696,7 +743,7 @@ function screenBallot() {
       game.cur.ballotUndo = JSON.stringify(game);
       if (c.dataset.p === 'skip') game.cur.ballotRes = null;
       else { const w = +c.dataset.p; game.cur.ballotRes = w; award(w, BALANCE.ballotPoints, [B.tag]); game.cur.ballotHl = `asked \u201c${B.q}\u201d, everyone pointed at ${pname(w)}`; }
-      save(); screenBallot();
+      save(); screenBallot(); moodKick(c.dataset.p === 'skip' ? 'take' : 'cheer');
     }
     if (e.target.closest('[data-act="go"]')) go('stamp');
   };
@@ -728,7 +775,8 @@ function screenStamp() {
     <div class="stamp-page ${first ? 'shake' : ''}" id="spage"><div class="lines"></div><div class="pp-head">VISAS \u00b7 ENTRIES \u00b7 ${esc(TOWN.name.toUpperCase())}</div>
       ${first ? '<div class="ghost-stamp"></div>' : ''}
       <img class="stamp-img ${first ? 'thunk' : ''}" src="${url}" alt="Passport stamp from ${esc(b.name)}" style="--r:${v.rot}deg">
-      ${first ? `<div class="splat" style="--c:${b.color}"></div>` : ''}
+      ${first ? `<div class="splat" style="--c:${b.color}"></div><div class="pow">${burstSVG(['POW!', 'BAM!', 'WHAM!', 'THUNK!'][v.seed % 4])}</div>` : ''}
+      <div class="stamp-mc">${mascotSVG(b.id, '', first ? 'take' : 'idle')}</div>
     </div>
     <div class="stamp-meta">
       ${v.hl ? `<p style="font-family:var(--body);font-style:italic;font-size:17px;margin:0 0 4px">${esc(v.hl)}.</p>` : ''}
@@ -736,7 +784,8 @@ function screenStamp() {
     </div>
     <div class="grow"></div>
     <div class="actions">${done ? `<button class="btn oxblood" data-act="go">Is That a Bell? <span class="arrow">\u2192</span></button>` : `<button class="btn" data-act="go">Back to the Map <span class="arrow">\u2192</span></button>`}</div>`);
-  if (first) { game.cur.stamped = true; save(); setTimeout(() => buzz(35), T(280)); }
+  if (first) { game.cur.stamped = true; save(); setTimeout(() => buzz(35), T(280)); setTimeout(() => mascotReact($('.stamp-mc'), 'cheer', 2600), T(700)); }
+  $('.stamp-mc').onclick = () => mascotReact($('.stamp-mc'), 'wink', 1100);
   app.onclick = e => {
     if (e.target.closest('[data-act="menu"]')) return openMenu();
     if (e.target.closest('[data-act="go"]')) { game.cur = null; game.justStamped = !done; go(done ? 'lastcall' : 'map'); }
@@ -761,7 +810,7 @@ function screenLastCall() {
     <h1 class="lc-title">Last Call</h1>
     <div class="prose center" style="margin-top:18px">${FINALE.lastCallLines.map((l, i) => `<p style="animation-delay:${600 + i * 900}ms">${esc(fill(l, { bar: lastBar.name }))}</p>`).join('')}</div>
     <div class="grow"></div>
-    <div class="actions"><button class="btn" data-act="go">To the Ferry Landing <span class="arrow">\u2192</span></button></div>`, 'lastcall');
+    <div class="actions"><button class="btn" data-act="go">To the Hoop Bridge <span class="arrow">\u2192</span></button></div>`, 'lastcall');
   setTimeout(() => buzz([20, 120, 20, 120, 20]), T(200));
   app.onclick = e => { if (e.target.closest('[data-act="go"]')) { Keepsake.finalize(game); go('finale'); } };
 }
@@ -770,7 +819,7 @@ function screenFinale() {
   const f = game.final;
   screen(`
     <div class="scene-wrap" style="margin:-14px -18px 0">${dawnScene()}</div>
-    <div class="ev-head" style="margin-top:16px"><span class="kicker">${esc(fmtDate(game.date))} \u00b7 Sunrise</span><h2 style="color:var(--amber-deep)">The Ferry Landing</h2></div>
+    <div class="ev-head" style="margin-top:16px"><span class="kicker">${esc(fmtDate(game.date))} \u00b7 Sunrise</span><h2 style="color:var(--amber-deep)">The Old Hoop Bridge</h2></div>
     <div class="prose" style="margin-top:12px">${f.walk.map((l, i) => `<p style="animation-delay:${400 + i * 1100}ms">${esc(l)}</p>`).join('')}</div>
     <div class="grow"></div>
     <div class="actions"><button class="btn amber" data-act="go">Tally Up the Night <span class="arrow">\u2192</span></button></div>`);

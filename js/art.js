@@ -271,94 +271,123 @@ function offsetLine(pts, d) {
   });
 }
 
-/* ---------- the map of Cordial Bend ---------- */
+/* ---------- the map of Cordial Falls (on the Ohio) ---------- */
 const MAP = {
   w: 360, h: 540,
-  start: { x: 196, y: 236, name: 'Courthouse Square' },
-  ferry: { x: 236, y: 506, name: 'The Ferry Landing' },
-  river: [[-14, 292], [40, 282], [100, 290], [150, 316], [196, 342], [236, 366], [252, 400], [236, 440], [196, 468], [172, 500], [166, 556]],
+  start: { x: 182, y: 262, name: 'Courthouse Square' },
+  end: { x: 262, y: 116, name: 'The Old Hoop Bridge' },
+  river: [[-20, 58], [50, 54], [120, 66], [190, 76], [262, 70], [380, 52]],
 };
-const RIVER_W = 15;
+const RIVER_W = 24;
 
 function mapStatic() {
-  const R = rng(1811);
-  const W = MAP.w, H = MAP.h;
-  let s = '';
-  // hills / bluff hatching along the top-left
-  for (let i = 0; i < 9; i++) {
-    const x = 6 + i * 17 + R() * 5, y = 26 + Math.sin(i * 1.3) * 6;
-    s += `<path d="${roughPath([[x, y + 14], [x + 10, y], [x + 20, y + 14]], R, .7, 5)}" class="m-hill"/>`;
-    for (let k = 0; k < 3; k++) s += `<path d="M${x + 11 + k * 2.5} ${y + 4 + k * 3}l3 3" class="m-hatch"/>`;
-  }
-  // river
+  const R = rng(1781);
+  const W = MAP.w, H = MAP.h, K = '#2b1b14';
+  const O = (w = 2) => `stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  let s = `<clipPath id="mapclip"><rect x="6" y="6" width="${W - 12}" height="${H - 12}"/></clipPath><g clip-path="url(#mapclip)">`;
+  // the Indiana bank across the water
+  s += `<path d="M0 0H${W}V44Q300 30 240 40T120 34T0 30Z" fill="#c4cf9a" opacity=".75"/>`;
+  s += `<text x="150" y="22" text-anchor="middle" class="m-hood" style="font-size:9px">INDIANA <tspan font-style="italic">(allegedly)</tspan></text>`;
+  // neighbourhood tints, drawn first so streets sit on top
+  const blob = (cx, cy, rx, ry, fill) => { const pts = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; pts.push([cx + Math.cos(a) * rx * (.86 + R() * .24), cy + Math.sin(a) * ry * (.86 + R() * .24)]); } return `<path d="${smoothPath(pts, true)}" fill="${fill}" opacity=".5"/>`; };
+  s += blob(70, 312, 66, 50, '#f6c9b0') + blob(300, 312, 62, 56, '#d9e2b5') + blob(180, 392, 84, 44, '#f3d98f') + blob(70, 452, 64, 40, '#e9c4a2');
+  // the Ohio: a fat river with a chunky outline
   const c = densify(MAP.river, 10);
   const L = offsetLine(c, -RIVER_W), Rb = offsetLine(c, RIVER_W);
-  const poly = [...L, ...Rb.slice().reverse()];
-  s += `<path d="${smoothPath(poly, true)}" class="m-river"/>`;
-  s += `<path d="${smoothPath(wobble(L, R, .9, 10))}" class="m-bank"/>`;
-  s += `<path d="${smoothPath(wobble(Rb, R, .9, 10))}" class="m-bank"/>`;
-  // ripple marks
-  for (let i = 4; i < c.length - 4; i += 7) {
-    const [x, y] = c[i], o = (R() - .5) * 12;
-    s += `<path d="M${x - 6 + o} ${y + o * .3}q3 -2.5 6 0t6 0" class="m-ripple"/>`;
-  }
+  s += `<path d="${smoothPath([...L, ...Rb.slice().reverse()], true)}" fill="#7fc0c6" ${O(0)}/>`;
+  s += `<path d="${smoothPath(wobble(L, R, .5, 10))}" fill="none" ${O(2.6)}/><path d="${smoothPath(wobble(Rb, R, .5, 10))}" fill="none" ${O(2.6)}/>`;
+  for (let i = 6; i < c.length - 3; i += 5) { const [x, y] = c[i], o = (R() - .5) * 22; s += `<path d="M${x - 7 + o} ${y + o * .4}q3.5 -3 7 0t7 0" fill="none" stroke="#fff3dc" stroke-width="1.6" stroke-linecap="round"/>`; }
+  // the Falls: white water over the rocks
+  for (let k = 0; k < 5; k++) s += `<path d="M${18 + k * 7} ${44 + k * 6}l5 -4 4 5 5 -5 4 4" fill="none" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>`;
+  s += `<text x="26" y="94" class="m-place" style="font-size:8.5px">the Falls</text>`;
+  s += `<text x="190" y="66" text-anchor="middle" class="m-river-label">THE  OHIO  RIVER</text>`;
+  // Clementine Street Bridge: a plain iron truss
+  s += `<g><path d="M102 24L106 110M118 24L122 110" fill="none" ${O(2.4)}/>`;
+  for (let k = 0; k < 8; k++) { const y = 30 + k * 10; s += `<path d="M${103 + k * .5} ${y}L${119 + k * .5} ${y + 10}M${119 + k * .5} ${y}L${103 + k * .5} ${y + 10}" ${O(1)} opacity=".8"/>`; }
+  s += `</g><text x="128" y="38" class="m-place" style="font-size:7.5px">Clementine St. Bridge</text>`;
+  // the Old Hoop Bridge: a walking bridge of arches strung with coloured lights
+  s += `<g><path d="M256 26L260 116M272 26L276 116" fill="none" ${O(2.4)}/>`;
+  const lights = ['#d63a2f', '#f3b229', '#3c9aa3', '#f08ca0'];
+  for (let k = 0; k < 4; k++) { const y0 = 28 + k * 22; s += `<path d="M${276 + k} ${y0}Q${290 + k} ${y0 + 11} ${276 + k} ${y0 + 22}" fill="none" ${O(2)}/>`; for (let j = 0; j < 3; j++) s += `<circle cx="${(281 + k + (j === 1 ? 5 : 1)).toFixed(1)}" cy="${y0 + 4 + j * 7}" r="1.9" fill="${lights[(k + j) % 4]}" ${O(.8)}/>`; }
+  s += `</g><text x="292" y="30" class="m-place" style="font-size:7.5px">Old Hoop Bridge</text>`;
+  // riverboats: the Belle Clementine out on the water, and the Paddlewheel Parlor moored at the wharf
+  const boat = (x, y, sc, flip) => `<g transform="translate(${x} ${y}) scale(${flip ? -sc : sc} ${sc})"><path d="M-20 0H20L15 8H-15Z" fill="#d63a2f" ${O(1.6)}/><path d="M-14 0V-8H12V0" fill="#fff3dc" ${O(1.6)}/><path d="M-10 -8V-14H8V-8" fill="#fff3dc" ${O(1.4)}/><path d="M-5 -14V-22M3 -14V-22" ${O(2.4)}/><circle cx="20" cy="2" r="6" fill="none" ${O(1.6)}/></g>`;
+  s += boat(322, 62, .9, true) + `<text x="322" y="80" text-anchor="middle" class="m-place" style="font-size:7px">Belle Clementine</text>`;
+  s += boat(206, 98, .75, false);
   // streets: [points, name, labelAt, angle]
   const streets = [
-    [[[12, 128], [90, 132], [180, 126], [270, 130], [350, 124]], 'MAIN ST.', [118, 124], -1],
-    [[[20, 262], [80, 252], [140, 266], [196, 290], [246, 316], [290, 330], [350, 326]], 'WATER ST.', [300, 323], -1],
-    [[[196, 236], [190, 186], [182, 130], [170, 92], [140, 60], [100, 52]], 'BLUFF RD.', [148, 82], -52],
-    [[[196, 236], [240, 226], [300, 214], [352, 210]], 'DISTILLERY LN.', [296, 208], -4],
-    [[[196, 236], [130, 230], [70, 236], [10, 232]], 'COURT ST.', [42, 229], 0],
-    [[[246, 316], [282, 366], [300, 420], [320, 470], [330, 538]], 'RIVER RD.', [322, 470], 70],
-    [[[90, 330], [80, 380], [100, 430], [150, 470]], '', null, 0],
-    [[[248, 52], [262, 92], [270, 130]], '', null, 0],
+    [[[0, 114], [90, 116], [180, 112], [262, 116], [360, 106]], 'FERRY ST.', [318, 108], -3],
+    [[[0, 168], [90, 172], [180, 164], [270, 170], [360, 166]], 'BARREL ST.', [38, 166], 0],
+    [[[112, 112], [126, 160], [150, 214], [182, 262]], 'CLEMENTINE ST.', [160, 230], 57],
+    [[[262, 116], [256, 168], [228, 222], [182, 262]], 'SPIRE AVE.', [262, 200], -62],
+    [[[182, 262], [240, 276], [298, 318], [334, 360], [362, 382]], 'BRAMBLE RD.', [238, 270], 16],
+    [[[182, 262], [120, 252], [60, 254], [0, 250]], 'LANTERN ST.', [130, 248], -3],
+    [[[182, 262], [188, 330], [196, 400], [214, 452], [222, 540]], '', null, 0],
+    [[[0, 424], [80, 428], [160, 420], [196, 412]], '', null, 0],
+    [[[30, 168], [40, 230], [40, 254]], '', null, 0],
   ];
   for (const [pts, name, at, ang] of streets) {
-    s += `<path d="${roughPath(pts, R, .9, 10)}" class="m-street"/>`;
-    s += `<path d="${roughPath(pts, R, .9, 10)}" class="m-street-in"/>`;
+    const d = roughPath(pts, R, .4, 10);
+    s += `<path d="${d}" class="m-street"/><path d="${d}" class="m-street-in"/>`;
     if (name) s += `<text x="${at[0]}" y="${at[1]}" class="m-street-label" transform="rotate(${ang} ${at[0]} ${at[1]})" text-anchor="middle">${name}</text>`;
   }
-  // iron bridge across the river (connects Water St. to the south side)
-  s += `<g class="m-bridge"><path d="${roughPath([[98, 268], [94, 318]], R, .5, 6)}"/><path d="${roughPath([[110, 270], [106, 320]], R, .5, 6)}"/>`;
-  for (let k = 0; k < 6; k++) s += `<path d="M${97 - k * .6} ${274 + k * 8}l11 0"/>`;
-  s += '</g>';
-  // little buildings along the streets
-  const blocks = [[30, 108], [52, 112], [134, 106], [210, 108], [232, 112], [300, 108], [326, 104], [40, 140], [120, 138], [222, 140],
-    [128, 200], [150, 196], [240, 196], [262, 236], [118, 246], [40, 254], [210, 266], [140, 168], [326, 238], [248, 156]];
-  for (const [x, y] of blocks) {
-    const w = 9 + R() * 8, h = 7 + R() * 5;
-    s += `<path d="${roughRect(x, y, w, h, R, .5)}" class="m-house"/>`;
-    s += `<path d="M${x - 1} ${y}L${x + w / 2} ${y - 4 - R() * 2}L${x + w + 1} ${y}" class="m-roof"/>`;
+  // Barrel Row warehouses (long brick rickhouses)
+  for (const [x, y, w] of [[118, 176, 40], [212, 174, 50], [322, 174, 30]]) {
+    s += `<rect x="${x}" y="${y}" width="${w}" height="16" fill="#c96a4a" ${O(1.4)}/><path d="M${x - 2} ${y}L${x + 4} ${y - 5}H${x + w - 4}L${x + w + 2} ${y}Z" fill="#7c3a2a" ${O(1.2)}/>`;
+    for (let i = 5; i < w - 3; i += 7) s += `<rect x="${x + i}" y="${y + 5}" width="3" height="4" fill="#ffe39c"/>`;
   }
+  s += `<text x="236" y="206" text-anchor="middle" class="m-hood">Barrel Row</text>`;
+  s += `<text x="150" y="134" text-anchor="middle" class="m-hood" style="font-size:9px">Wharfside</text>`;
+  // Shotgun Hollow: rows of skinny, brightly painted shotgun houses
+  const sh = ['#d63a2f', '#f3b229', '#3c9aa3', '#f08ca0', '#fff3dc', '#7fb069'];
+  for (const [y, n] of [[266, 9], [342, 6]]) for (let i = 0; i < n; i++) {
+    const x = 16 + i * 12 + (y > 300 ? 6 : 0);
+    s += `<path d="M${x} ${y + 18}V${y + 5}L${x + 4.5} ${y}L${x + 9} ${y + 5}V${y + 18}Z" fill="${sh[(i * 5 + y) % 6]}" ${O(1.2)}/><rect x="${x + 3}" y="${y + 11}" width="3" height="7" fill="${K}"/>`;
+  }
+  s += `<text x="64" y="378" text-anchor="middle" class="m-hood">Shotgun Hollow</text>`;
+  // the Uplands: little shops and trees along Bramble Road
+  for (const [x, y, c2] of [[322, 336, '#f3b229'], [338, 350, '#3c9aa3'], [256, 296, '#f08ca0'], [244, 290, '#fff3dc']]) s += `<rect x="${x}" y="${y}" width="11" height="9" fill="${c2}" ${O(1.2)}/><path d="M${x - 1} ${y}h13l-2 -3h-9z" fill="${K}"/>`;
+  s += `<text x="318" y="262" text-anchor="middle" class="m-hood">The Uplands</text>`;
+  // Old Cordial: Victorian mansions with turrets, and gas lamps
+  for (const [x, y] of [[204, 414], [272, 398]]) {
+    s += `<rect x="${x}" y="${y}" width="16" height="13" fill="#fff3dc" ${O(1.3)}/><path d="M${x - 1} ${y}L${x + 8} ${y - 7}L${x + 17} ${y}Z" fill="#3c9aa3" ${O(1.2)}/>`;
+    s += `<rect x="${x + 13}" y="${y - 4}" width="6" height="17" fill="#fff3dc" ${O(1.2)}/><path d="M${x + 12} ${y - 4}L${x + 16} ${y - 12}L${x + 20} ${y - 4}Z" fill="#d63a2f" ${O(1.2)}/>`;
+  }
+  for (const x of [128, 262, 290]) s += `<path d="M${x} 362v-10" ${O(1.4)}/><circle cx="${x}" cy="351" r="2.4" fill="#f3b229" ${O(1)}/>`;
+  s += `<text x="182" y="346" text-anchor="middle" class="m-hood">Old Cordial</text>`;
+  // Hambone Flats: stockyard pens and a brewery smokestack
+  for (let i = 0; i < 4; i++) s += `<rect x="${92 + i * 12}" y="440" width="12" height="12" fill="none" ${O(1.2)}/>`;
+  s += `<rect x="148" y="444" width="22" height="22" fill="#c96a4a" ${O(1.3)}/><rect x="162" y="428" width="6" height="16" fill="#7c3a2a" ${O(1.2)}/><circle cx="166" cy="422" r="4" fill="#fff3dc" ${O(1)}/><circle cx="172" cy="416" r="3" fill="#fff3dc" ${O(1)}/>`;
+  s += `<text x="118" y="474" text-anchor="middle" class="m-hood">Hambone Flats</text>`;
+  // Gilded Furlong Downs: the racetrack, a striped grandstand, horses at full tilt
+  s += `<ellipse cx="282" cy="480" rx="64" ry="32" fill="#e3b878" ${O(2.4)}/><ellipse cx="282" cy="480" rx="46" ry="18" fill="#9cc27a" ${O(2)}/>`;
+  s += `<ellipse cx="282" cy="480" rx="55" ry="25" fill="none" stroke="#fffaf0" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+  s += `<rect x="244" y="436" width="58" height="12" fill="#fff3dc" ${O(1.5)}/>`;
+  for (let i = 0; i < 6; i++) s += `<path d="M${244 + i * 9.7} 436h9.7l-2 -6h-6z" fill="${i % 2 ? '#fff3dc' : '#d63a2f'}" ${O(1)}/>`;
+  for (const x of [250, 273, 296]) s += `<path d="M${x} 430v-10" ${O(1.2)}/><path d="M${x} 420l8 3 -8 3z" fill="#f3b229" ${O(.8)}/>`;
+  s += KY.horseSVG('run', 300, 507, .11, '#8a4b1f') + KY.horseSVG('run', 318, 503, .1, K) + KY.horseSVG('run', 238, 494, .1, K, true);
+  s += `<text x="286" y="484" text-anchor="middle" class="m-hood" style="font-size:6.3px">Gilded Furlong Downs</text>`;
   // courthouse with clock tower (start point)
   const sx = MAP.start.x, sy = MAP.start.y;
-  s += `<g class="m-court"><path d="${roughRect(sx - 15, sy - 32, 30, 18, R, .5)}"/><path d="M${sx - 18} ${sy - 32}L${sx} ${sy - 42}L${sx + 18} ${sy - 32}"/><path d="${roughRect(sx - 4, sy - 54, 8, 13, R, .3)}"/><circle cx="${sx}" cy="${sy - 49}" r="2.4"/>`;
-  for (let k = -2; k <= 2; k++) s += `<path d="M${sx + k * 5} ${sy - 30}v14"/>`;
-  s += '</g>';
-  // water tower
-  s += `<g class="m-tower"><path d="M118 172l-6 22M130 172l6 22M114 186h20"/><path d="${roughRect(112, 160, 24, 13, R, .4)}"/><path d="M110 160L124 150L138 160"/><text x="124" y="169.5" text-anchor="middle">C.B.</text></g>`;
+  s += `<g><rect x="${sx - 15}" y="${sy - 32}" width="30" height="18" fill="#fff3dc" ${O(1.6)}/><path d="M${sx - 18} ${sy - 32}L${sx} ${sy - 42}L${sx + 18} ${sy - 32}Z" fill="#d63a2f" ${O(1.6)}/><rect x="${sx - 4}" y="${sy - 54}" width="8" height="13" fill="#f3b229" ${O(1.4)}/><circle cx="${sx}" cy="${sy - 49}" r="2.4" fill="#fff3dc" ${O(1)}/>`;
+  for (let k = -2; k <= 2; k++) s += `<path d="M${sx + k * 5} ${sy - 30}v14" ${O(1.2)}/>`;
+  s += `</g><text x="${sx}" y="${sy + 15}" text-anchor="middle" class="m-place">Courthouse Sq.</text>`;
   // trees
-  const trees = [[22, 196], [32, 186], [18, 330], [40, 318], [140, 380], [158, 396], [30, 430], [44, 448], [210, 408], [330, 300], [340, 288], [60, 500], [88, 512], [292, 470], [276, 480], [126, 34], [236, 40], [340, 58], [312, 340], [20, 470]];
+  const trees = [[20, 216], [104, 212], [116, 296], [148, 300], [210, 314], [346, 296], [352, 236], [14, 196], [330, 410], [350, 432], [20, 404], [228, 236]];
   for (const [x, y] of trees) {
-    const r = 5 + R() * 3;
+    const r = 5 + R() * 2.5;
     const pts = []; for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI * 2; pts.push([x + Math.cos(a) * r * (.8 + R() * .35), y + Math.sin(a) * r * (.8 + R() * .35)]); }
-    s += `<path d="${smoothPath(pts, true)}" class="m-tree"/><path d="M${x} ${y + r * .8}v4" class="m-trunk"/>`;
+    s += `<path d="M${x} ${y + r * .8}v4" ${O(1.6)}/><path d="${smoothPath(pts, true)}" fill="#7fb069" ${O(1.5)}/>`;
   }
-  // fields on the south side
-  for (let k = 0; k < 5; k++) s += `<path d="${roughPath([[16 + k * 2, 400 + k * 7], [60 + k * 3, 396 + k * 7]], R, .5, 8)}" class="m-field"/>`;
-  // ferry landing
-  const f = MAP.ferry;
-  s += `<g class="m-ferry"><path d="${roughRect(f.x - 6, f.y - 26, 10, 26, R, .4)}"/>`;
-  for (let k = 0; k < 4; k++) s += `<path d="M${f.x - 6} ${f.y - 22 + k * 6}h10"/>`;
-  s += `</g><text x="${f.x + 10}" y="${f.y - 8}" class="m-place">Ferry Landing</text>`;
-  s += `<text x="${sx}" y="${sy + 15}" text-anchor="middle" class="m-place">Courthouse Sq.</text>`;
-  // river name, along the water
-  s += `<path id="riverLabel" d="M12 298 Q 50 290 94 294" fill="none"/><text class="m-river-label"><textPath href="#riverLabel">Fiddleback River</textPath></text>`;
+  // title cartouche
+  s += `<g transform="translate(14 488)"><rect width="134" height="38" rx="4" fill="#d63a2f" ${O(2.4)}/><rect x="3" y="3" width="128" height="32" rx="3" fill="none" stroke="#fff3dc" stroke-width="1"/>
+    <text x="67" y="20" text-anchor="middle" class="m-title">Cordial Falls</text><text x="67" y="31" text-anchor="middle" class="m-title-sub">KENTUCKY \u00b7 EST. 1781</text></g>`;
   // compass rose
-  s += `<g transform="translate(330 500)" class="m-compass">${iconUse('compass', INK, 0, 0, 34)}<text y="-21" text-anchor="middle">N</text></g>`;
+  s += `<g transform="translate(30 24)" class="m-compass">${iconUse('compass', INK, 0, 0, 24)}</g>`;
+  s += '</g>';
   // border
-  s += `<path d="${roughRect(4, 4, W - 8, H - 8, R, 1.2)}" class="m-border"/>`;
-  s += `<path d="${roughRect(8, 8, W - 16, H - 16, R, 1)}" class="m-border2"/>`;
+  s += `<path d="${roughRect(4, 4, W - 8, H - 8, R, .6)}" class="m-border"/>`;
+  s += `<path d="${roughRect(8, 8, W - 16, H - 16, R, .5)}" class="m-border2"/>`;
   return s;
 }
 

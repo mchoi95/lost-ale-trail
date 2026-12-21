@@ -19,6 +19,34 @@ function skyColors(night) {
   return [mix(a[1][0], b[1][0]), mix(a[1][1], b[1][1])];
 }
 
+/* River-city skyline behind every bar: towers, a neon star, and the Hoop Bridge over the water. */
+function cityBackdrop(R, night, water) {
+  let s = KY.hills(150, '#a9bdb0', 10, Math.floor(R() * 1e4));
+  const lit = night > .3;
+  let x = -6;
+  while (x < 366) {
+    const w = 14 + R() * 18, h = 18 + R() * 34, y = 158 - h;
+    const fill = ['#8fa8a4', '#9fb3a2', '#b4a58c', '#8f9fa8'][Math.floor(R() * 4)];
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}" stroke="${INK}" stroke-width="1" opacity=".9"/>`;
+    for (let wy = y + 5; wy < 152; wy += 7) for (let wx = x + 3; wx < x + w - 4; wx += 6) if (R() < (lit ? .55 : .3)) s += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="2.6" height="3" fill="${lit ? '#ffd96a' : '#5f716c'}" opacity="${lit ? .95 : .5}"/>`;
+    if (R() < .18) s += `<path d="M${(x + w / 2).toFixed(1)} ${y.toFixed(1)}v-9" stroke="${INK}" stroke-width="1"/>`;
+    x += w - 1 + R() * 6;
+  }
+  if (water) {
+    const cols = ['#d63a2f', '#f3b229', '#3c9aa3', '#f08ca0'];
+    s += `<path d="M-4 136H364" stroke="${INK}" stroke-width="2.2"/>`;
+    for (let k = 0; k < 6; k++) { const x0 = -4 + k * 62; s += `<path d="M${x0} 136Q${x0 + 31} 112 ${x0 + 62} 136" fill="none" stroke="${INK}" stroke-width="1.8"/>`; for (let j = 1; j < 6; j++) { const t = j / 6, px = x0 + 62 * t, py = 136 - 24 * 4 * t * (1 - t) * .5 * 2; s += `<circle cx="${px.toFixed(1)}" cy="${(py + 1).toFixed(1)}" r="1.8" fill="${cols[(k + j) % 4]}" ${lit ? 'filter="url(#sc-glow)"' : ''}/>`; } }
+  }
+  if (night > .05) s += `<rect y="96" width="360" height="76" fill="#1d2b2a" opacity="${(night * .35).toFixed(2)}"/>`;
+  return s;
+}
+/* Retro ad sunburst behind the building. */
+function sceneRays(night) {
+  let s = '';
+  for (let i = 0; i < 18; i++) { const a0 = i / 18 * Math.PI * 2, a1 = a0 + Math.PI / 18; s += `M180 150L${(180 + Math.cos(a0) * 420).toFixed(0)} ${(150 + Math.sin(a0) * 420).toFixed(0)}L${(180 + Math.cos(a1) * 420).toFixed(0)} ${(150 + Math.sin(a1) * 420).toFixed(0)}Z`; }
+  return `<path class="sc-rays" d="${s}" fill="${night > .5 ? '#f3dcae' : '#fff3dc'}" opacity="${night > .5 ? .07 : .3}"/>`;
+}
+
 function sceneFrame(inner, night, seed, opts = {}) {
   const R = rng(seed);
   const [top, bot] = skyColors(night);
@@ -40,8 +68,8 @@ function sceneFrame(inner, night, seed, opts = {}) {
       <pattern id="sc-strata" width="40" height="9" patternUnits="userSpaceOnUse"><path d="M0 6Q10 3 20 6T40 6" stroke="${INK}" stroke-width=".6" fill="none" opacity=".35"/></pattern>
       <filter id="sc-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
-    <rect width="360" height="200" fill="url(#sc-sky)"/>${stars}${moon}
-    <path d="M0 150 Q60 128 120 146 T240 140 T360 146 V172 H0Z" fill="${GREEN}" opacity=".35"/>
+    <rect width="360" height="200" fill="url(#sc-sky)"/>${sceneRays(night)}${stars}${moon}
+    ${cityBackdrop(R, night, opts.water)}
     ${ground}${inner}
     <rect width="360" height="200" fill="url(#sc-dots)"/>
   </svg>`;
@@ -57,7 +85,7 @@ const SCENES = {
   filly(n) {
     const w = lit(n);
     return `
-      ${Array.from({ length: 5 }, (_, i) => `<path d="M${18 + i * 18} 146V172" ${st(2)}/>`).join('')}<path d="M14 152H96M14 162H96" ${st(1.6)}/>
+      ${KY.horseSVG('graze', 22, 171, .34, '#8a4b1f')}${KY.fence(6, 172, 100, 172, 26, 24, INK, 1.6)}
       <path d="M108 170V96L122 64L180 44L238 64L252 96V170Z" fill="#a3362a" ${ST}/>
       <path d="M108 170V96L122 64L180 44L238 64L252 96V170Z" fill="url(#sc-plank)"/>
       <path d="M98 98L122 62L180 40L238 62L262 98" fill="none" ${st(3)}/>
@@ -218,7 +246,7 @@ function barScene(bar, night) {
   return sceneFrame(SCENES[bar.id](night), night, bar.id.length * 97 + 3, { water: bar.id === 'paddle' || bar.id === 'catfish' });
 }
 
-/* Dawn at the ferry landing, for the closing scene. */
+/* Dawn at the Old Hoop Bridge, for the closing scene. */
 function dawnScene() {
   const R = rng(4242);
   let rays = '';
@@ -231,8 +259,11 @@ function dawnScene() {
     <rect width="360" height="200" fill="url(#dw-sky)"/>
     <g class="dawn-rays">${rays}</g>
     <circle class="dawn-sun" cx="180" cy="134" r="28" fill="#f8d27e"/>
-    <path d="M0 150Q50 128 100 142T200 136T300 140T360 134V158H0Z" fill="#3e4a3c" opacity=".85"/>
-    <path d="M0 156Q60 146 120 154T240 150T360 156V160H0Z" fill="#2f5d46"/>
+    <path d="M0 152Q50 140 100 148T200 144T300 146T360 142V158H0Z" fill="#3e4a3c" opacity=".85"/>
+    <path d="M-4 134H364" stroke="${INK}" stroke-width="3"/>
+    ${[0, 1, 2, 3, 4, 5].map(k => { const x0 = -4 + k * 62; const cols = ['#d63a2f', '#f3b229', '#3c9aa3', '#f08ca0']; return `<path d="M${x0} 134Q${x0 + 31} 104 ${x0 + 62} 134" fill="none" stroke="${INK}" stroke-width="2.4"/><path d="M${x0 + 16} 122V134M${x0 + 31} 119V134M${x0 + 46} 122V134" stroke="${INK}" stroke-width="1.2"/>` + [1, 2, 3, 4, 5].map(j => { const t = j / 6; return `<circle cx="${(x0 + 62 * t).toFixed(1)}" cy="${(134 - 30 * 4 * t * (1 - t) * .5 * 2 + 1).toFixed(1)}" r="2" fill="${cols[(k + j) % 4]}" class="dawn-light"/>`; }).join(''); }).join('')}
+    ${[40, 102, 164, 226, 288, 350].map(x => `<path d="M${x - 4} 134L${x - 2} 160H${x + 2}L${x + 4} 134Z" fill="${INK}"/>`).join('')}
+    <g transform="translate(70 166) scale(1.1)"><path d="M-20 0H20L15 7H-15Z" fill="#d63a2f" stroke="${INK}" stroke-width="1.4"/><path d="M-14 0V-7H12V0" fill="#fff3dc" stroke="${INK}" stroke-width="1.4"/><path d="M-5 -7V-16M3 -7V-16" stroke="${INK}" stroke-width="2.4"/><circle cx="-20" cy="2" r="6" fill="none" stroke="${INK}" stroke-width="1.4"/></g>
     <rect y="158" width="360" height="42" fill="#7d8f86"/>${ripples}
     <path d="M206 200L222 164H262L254 200Z" fill="#8a5a2b" stroke="${INK}" stroke-width="1.6"/>
     ${[0, 1, 2, 3].map(i => `<path d="M${214 + i * 2} ${182 - i * 6}H${258 - i * 1.6}" stroke="${INK}" stroke-width="1"/>`).join('')}

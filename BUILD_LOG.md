@@ -117,7 +117,7 @@ _(appended as work progresses)_
   onto the map pin of the bar you just left; the trail inks itself in with a glowing lantern
   walking along it; arrival signs swing like hanging shingles; cover sunburst slowly turns and the
   riverboat bobs; pass-the-phone names "deal" in like a card; points pop; final tally counts up;
-  the last-call bell rings three times; the dawn sun rises at the Ferry Landing.
+  the last-call bell rings three times; the dawn sun rises at the Ferry Landing (since M6, the Old Hoop Bridge).
 - Group requests: the crew (Hunter, Christoph, Rocio, Charlotte, Gene, Martin) is pre-filled on the
   setup screen and still fully editable/clearable. New optional "Who's the Kentucky local?" pick
   (defaults to Hunter): the local navigates first, gets a Local Guide badge in the passport, and a
@@ -136,6 +136,61 @@ _(appended as work progresses)_
   the live URL passed with no errors, including the postcard export with the self-hosted fonts.
 - Deploy snag: this build session's GitHub access couldn't create repositories (403), so the repo
   had to be created by hand first; pushing a `gh-pages` branch then switched Pages on automatically.
+
+### M6: Louisville setting, mascot art, mid-game exits
+Requested after launch: (1) a way to move on mid-game, (2) a Louisville-inspired setting, and
+(3) bold retro fast-food-mascot style illustrations.
+- **Setting.** The town is now **Cordial Falls**, a fictional river city on the Ohio, at a set of
+  rapids called "the Falls". Indiana sits across the water "(allegedly)". Every place name is
+  invented: the Old Hoop Bridge (a walking bridge in coloured lights), the Clementine Street
+  Bridge, the riverboat *Belle Clementine*, Gilded Furlong Downs and its Cordial Cup in Derby
+  season, Barrel Row (rickhouses), Hambone Flats (old stockyards), the Uplands along Bramble Road,
+  Old Cordial (Victorians and gas lamps), Shotgun Hollow (painted shotgun houses) and Wharfside.
+  All ten bars kept their names and mechanics but got new homes, stories, trivia, stamp text and
+  ballots/encounters (written by a helper agent from a fixed gazetteer, then reviewed). The night
+  now ends at the foot of the Old Hoop Bridge at sunrise instead of the old Ferry Landing.
+- **Map** redrawn from scratch: the Ohio across the top with both bridges, both riverboats and
+  the Falls; chunky cream-and-ink streets; tinted neighbourhoods each with its own landmark
+  (rickhouses, shotgun-house rows, turreted Victorians, stockyard pens and a brewery stack, a
+  racetrack with a striped grandstand and tiny running horses); a red title cartouche; bolder pins
+  with drop shadows.
+- **Mascots** (`js/mascots.js`), one per bar, all objects or animals, none a realistic person:
+  Uncle Oakley (a mustachioed bourbon barrel in a boater), Sir Trotsworth (a thoroughbred in a
+  polka-dot bow tie), Ol' Grumbles (a grumpy riverboat, arms akimbo, stacks puffing), Foxy
+  Fiddlesticks (a fiddle-playing fox), Lil' Flicker (a lantern with a flame for hair), Possum Pete
+  (plays dead), Lucky Lou (a horseshoe), Professor Dog-Ear (a book in spectacles), Miss Maybelle
+  (a beer mug in an enormous Derby hat) and Whiskers (a neon catfish). Rubber-hose rig: hose limbs,
+  white gloves, pie-cut eyes, chunky 5px outlines, red / cream / mustard plus a few accent colours.
+- **Mascots move and react.** They bob and blink at rest. On arrival they **double-take** (glance
+  away, snap back, eyes pop, jump) and then **wave** with a speech-bubble greeting. In event headers
+  they **cheer** for winners and correct answers, **faint** at bad luck or wrong answers (X eyes,
+  topple over, get back up) and **wink** when tapped. The stamp lands with a comic **POW! / BAM! /
+  WHAM! / THUNK!** starburst while the mascot cheers in the corner. Moods are CSS classes on one
+  shared rig, so every mascot does every move.
+- **Elsewhere:** a new cover poster (sunburst, teal skyline with a neon star, the Hoop Bridge with
+  blinking bulbs, the *Belle Clementine*, a row of shotgun houses, three mascots and "Y'ALL / COME!"
+  badges); bar scenes got a slow sunburst and a city skyline (the Hoop Bridge over the water
+  scenes); the dawn scene is the Hoop Bridge with its lights fading out; buttons are red and
+  mustard; passport stamps in the keepsake book carry their mascot as a die-cut sticker; the
+  postcard has the first and last stops' mascots standing in it. The paper texture, halftone dots
+  and rubber-stamp ink are unchanged underneath.
+- **Mid-game exits** (the "move to the next trail" request), in the ⋯ menu, which is now
+  reachable on every in-visit screen through a small floating button (except during a mini-game
+  turn, so it can't be hit by accident):
+  - *Skip to the next stop:* stamps the current bar with whatever points were earned so far and
+    goes back to the map (or to last call if it was the final stop).
+  - *Call it a night:* ends the trail after the stops so far and goes to last call → sunrise →
+    tally → keepsake, exactly like a full game. It only appears once at least one bar has been
+    reached, and asks for confirmation.
+  - *Let the next person navigate* (map only) passes the navigator turn along.
+- Before/after phone screenshots were taken of the map, a bar visit (sheet → arrival → vote →
+  stamp) and the keepsake book. Fixes made from them: the river spilling past the map frame;
+  label collisions (river label vs. bridge, Shotgun Hollow vs. Possum's Porch, the racetrack name
+  vs. Wobbly Filly); a too-big "BAM!" covering the stamp (now a corner pop that fades); the arrival
+  sign squeezed onto three lines by the mascot; gloves that read as "minus" signs; the postcard's
+  mascot row crowding the footer; "CORDIAL FALLS" running into the postmark.
+- None of the new art numbers (sizes, timings, positions) affect scoring. The new menu options
+  add no points of their own.
 
 ---
 
@@ -175,6 +230,32 @@ _(appended as work progresses)_
 - *Generated recap prose.* Template text reads warmly for typical games, but combinatorial edge
   cases (odd names, many ties, very short trails) need ongoing proofreading.
 
+**The art changes (M6): easy vs. hard**
+- *Easy:* rubber-hose characters suit code drawing. Every mascot is about ten primitives
+  (ellipses, one body path, quadratic hose limbs, circles for gloves and eyes). A shared helper
+  for eyes, mouths, arms, legs and gloves meant each new mascot was ~25 lines, and all ten looked
+  good at the first render except the gloves.
+- *Easy:* one animation rig for all ten. Because every mascot has the same named groups
+  (`mc-all`, `mc-face`, `mc-arm-r`, `mc-eye-l`…), the double-take, wave, cheer, faint and wink
+  are a dozen CSS keyframes written once.
+- *Easy:* the setting copy. A fixed gazetteer of invented names, handed to a helper with strict
+  rules (no real places or brands, keep lengths and mechanics), came back consistent first time.
+- *Hard:* SVG transform origins. Arms rotate about the shoulder (`transform-box: view-box` with
+  pixel origins), but eyes and faces scale about their own centre (`fill-box`). Mixing the two
+  per element took a few tries.
+- *Hard:* rest poses plus mood rotations. "Arms up" is a rotation added to each mascot's own
+  rest pose, so the same +110° cheer has to look right whether the arms hang straight down or sit
+  akimbo (Ol' Grumbles). It mostly does; a hand-tuned pose per mascot would look better.
+- *Hard:* crowding on a 390 px screen. Mascots want to be big, while signs, bubbles and labels
+  need room. The map labels, the arrival sign, the stamp burst and the postcard each needed a
+  round of rearranging that only showed up in screenshots.
+- *Hard:* mascots on the postcard canvas. The live mascots get their mood from page CSS, so for
+  canvas each one is re-serialised as a standalone SVG with its own tiny `<style>` and loaded as an
+  image. Without that, every mouth and the knocked-out X-eyes would draw at once.
+- *Judgment call:* the brief was "bold fast-food mascot", but the keepsake is "vintage paper".
+  I kept the paper, halftone and rubber-stamp ink, and put the loud colour in the characters,
+  buttons and cover. That way the book still reads as a passport.
+
 ---
 
 ## Placeholders to tune after playtesting
@@ -210,5 +291,6 @@ Every number below is a first guess. They all live in `BALANCE` in `js/data.js` 
 | Horseshoe meter speed / speed-up per throw | 1.05 / +0.18 cycles/s | `js/minigames.js` (horseshoe) |
 | Countdown step | 620 ms | `MG.countdown` |
 | Walk (trail-inking) animation | 1600 ms | `walkMs` |
+| Skip-to-next-stop highlight text | "A quick in-and-out at {bar}…" | `skipToStamp()` in `js/app.js` (no points) |
 | Mini-game quip thresholds | per game | `quip()` in each mini-game |
 | Superlative tag per mini-game win | derby→speed, echo→brains, rhythm→rhythm, firefly→luck, horseshoe→aim | `tag` in each mini-game |

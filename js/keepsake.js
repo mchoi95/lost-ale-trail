@@ -35,9 +35,9 @@ const Keepsake = (() => {
     const date = fmtDate(g.date);
     const recap = [];
     recap.push(pick([
-      `On ${date}, ${listJoin(names)} set out from Courthouse Square in Cordial Bend, Kentucky, with one phone, one passport, and no real plan.`,
-      `It was ${date} when ${listJoin(names)} turned up in Cordial Bend, Kentucky (${TOWN.population.replace('Pop.', 'population')}), looking for the Lost Ale Trail.`,
-      `The night of ${date} found ${listJoin(names)} on the courthouse steps of Cordial Bend, Kentucky, passport in hand and the ${TOWN.river} glinting below.`,
+      `On ${date}, ${listJoin(names)} set out from Courthouse Square in Cordial Falls, Kentucky, with one phone, one passport, and no real plan.`,
+      `It was ${date} when ${listJoin(names)} turned up in Cordial Falls, Kentucky (${TOWN.population.replace('Pop.', 'population')}), looking for the Lost Ale Trail.`,
+      `The night of ${date} found ${listJoin(names)} on the courthouse steps of Cordial Falls, Kentucky, passport in hand and the ${TOWN.river} glinting below.`,
     ]));
     if (g.local !== null && g.local !== undefined && names[g.local]) recap[0] = recap[0].replace(/\.$/, `, with ${names[g.local]}, the group\u2019s resident Kentuckian, swearing they knew every shortcut.`);
     recap.push(`The trail ran ${bars.length} stops. It started at ${bars[0]}, wandered through ${listJoin(bars.slice(1, -1))}, and ended at ${bars[bars.length - 1]}.`);
@@ -82,8 +82,11 @@ const Keepsake = (() => {
     const pages = [];
     pages.push(`<div class="page"><div class="passport-cover">
         <div class="foil pc-title">PASSPORT</div>
-        <div>${iconSVG('wheel', '#e3c27a', 92)}</div>
-        <div><div class="foil pc-sub">The Lost<br>Ale Trail</div><div class="foil pc-meta" style="margin-top:10px">CORDIAL BEND \u00b7 KENTUCKY</div></div>
+        <div><svg width="116" height="116" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#e3c27a"><circle cx="60" cy="60" r="56" stroke-width="3"/><circle cx="60" cy="60" r="47" stroke-width="1.2"/></g>
+          ${Array.from({ length: 15 }, (_, i) => { const a = -Math.PI / 2 + (i - 7) * .2; return `<path d="${G.star(60 + Math.cos(a + Math.PI) * 51.5, 60 + Math.sin(a + Math.PI) * 51.5, 2.6, 1.1)}" fill="#e3c27a" transform="rotate(180 60 60)"/>`; }).join('')}
+          ${KY.horseSVG('stand', 18, 84, .82, '#e3c27a')}<path d="M24 86H100" stroke="#e3c27a" stroke-width="2"/>
+          <text x="60" y="100" text-anchor="middle" font-family="Special Elite" font-size="8" fill="#e3c27a" letter-spacing="1.5">COMMONWEALTH</text></svg></div>
+        <div><div class="foil pc-sub">The Lost<br>Ale Trail</div><div class="foil pc-meta" style="margin-top:10px">CORDIAL FALLS \u00b7 KENTUCKY</div></div>
         <div class="foil pc-meta">${esc(fmtDate(trail.date))}</div>
         <div class="foil type" style="font-size:12px;opacity:.75">swipe to turn the page \u2192</div>
       </div></div>`);
@@ -101,13 +104,14 @@ const Keepsake = (() => {
           const b = barById(v.barId);
           return `<div class="stamp-cell" style="transform:translate(${(v.seed % 11) - 5}px, ${(v.seed % 7) - 3}px)">
             <img src="${stampURL(b, { date: fmtDate(trail.date, 'stamp'), no: v.no, seed: v.seed })}" alt="Stamp: ${esc(b.name)}" style="transform:rotate(${v.rot}deg)">
+            <div class="sticker" style="--t:${(v.seed % 17) - 8}deg">${mascotSVG(b.id, 'still-mc')}</div>
             <div class="cap">No. ${v.no} \u00b7 ${esc(P[v.nav]?.name || '')}\u2019s pick</div></div>`;
         }).join('')}</div>`));
     });
     pages.push(pg(`<span class="kicker">Honors & Distinctions</span><h3 style="margin-top:4px">Superlatives</h3>
       <div style="margin-top:8px">${P.map((p, i) => `<div class="sup-card"><span class="ribbon">${iconSVG('ribbon', F.marshals.includes(i) ? OXBLOOD : AMBER, 40)}</span>
         <div><div class="nm">${esc(p.name)}</div><div class="tt">${esc(F.sups[i])}</div></div></div>`).join('')}</div>`));
-    pages.push(pg(`<span class="kicker">A dispatch from Cordial Bend</span><h3 style="margin-top:4px">The Night, Recapped</h3>
+    pages.push(pg(`<span class="kicker">A dispatch from Cordial Falls</span><h3 style="margin-top:4px">The Night, Recapped</h3>
       <div class="recap" style="margin-top:14px">${F.recap.map(p => `<p>${esc(p)}</p>`).join('')}</div>`));
     pages.push(pg(`<span class="kicker">In your own words</span><h3 style="margin-top:4px">Write a Memory</h3>
       <p class="muted center" style="font-style:italic;font-size:16px;margin-top:6px">One line or ten. It stays on this phone, tucked in the passport.</p>
@@ -161,7 +165,7 @@ const Keepsake = (() => {
       }
       if (e.target.closest('#pc-share') && blob) {
         const file = new File([blob], `lost-ale-trail-${trail.date}.png`, { type: 'image/png' });
-        try { await navigator.share({ files: [file], title: 'The Lost Ale Trail', text: `Greetings from Cordial Bend \u00b7 ${fmtDate(trail.date)}` }); }
+        try { await navigator.share({ files: [file], title: 'The Lost Ale Trail', text: `Greetings from Cordial Falls \u00b7 ${fmtDate(trail.date)}` }); }
         catch (err) { /* user closed the share sheet */ }
       }
     };
@@ -185,10 +189,10 @@ const Keepsake = (() => {
     // headline
     c.fillStyle = '#9a5a1c'; c.font = 'italic 76px "IM Fell English"'; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
     c.fillText('Greetings from', 110, 190);
-    let fs = 200; c.font = `${fs}px Rye`; while (c.measureText('CORDIAL BEND').width > 1230 && fs > 80) { fs -= 4; c.font = `${fs}px Rye`; }
-    c.fillStyle = INK; c.fillText('CORDIAL BEND', 110 + 9, 372 + 9);
-    c.fillStyle = '#e3a95a'; c.fillText('CORDIAL BEND', 110 + 4, 372 + 4);
-    c.fillStyle = OXBLOOD; c.fillText('CORDIAL BEND', 110, 372);
+    let fs = 200; c.font = `${fs}px Rye`; while (c.measureText('CORDIAL FALLS').width > 1150 && fs > 80) { fs -= 4; c.font = `${fs}px Rye`; }
+    c.fillStyle = INK; c.fillText('CORDIAL FALLS', 110 + 9, 372 + 9);
+    c.fillStyle = '#e3a95a'; c.fillText('CORDIAL FALLS', 110 + 4, 372 + 4);
+    c.fillStyle = OXBLOOD; c.fillText('CORDIAL FALLS', 110, 372);
     c.fillStyle = GREEN; c.font = '46px "Alfa Slab One"';
     spaced(c, 'KENTUCKY', 116, 448, 22);
     c.fillStyle = INK; c.font = '30px "Special Elite"';
@@ -198,7 +202,7 @@ const Keepsake = (() => {
     postmark(c, 1410, 230, 104, fmtDate(trail.date, 'stamp'));
     // stamps collage
     const vs = trail.visits, cols = vs.length > 6 ? 3 : vs.length > 4 ? 3 : 2;
-    const rows = Math.ceil(vs.length / cols), areaX = 950, areaY = 400, areaW = 780, areaH = 670;
+    const rows = Math.ceil(vs.length / cols), areaX = 990, areaY = 400, areaW = 750, areaH = 670;
     const cell = Math.min(areaW / cols, areaH / rows), sz = Math.min(340, cell * 1.18);
     c.save(); c.globalCompositeOperation = 'multiply';
     vs.forEach((v, k) => {
@@ -208,6 +212,11 @@ const Keepsake = (() => {
       c.save(); c.translate(cx, cy); c.rotate(v.rot * Math.PI / 180); c.globalAlpha = .9; c.drawImage(st, -sz / 2, -sz / 2, sz, sz); c.restore();
     });
     c.restore();
+    // a parade of mascots from the night: first stop, a middle one, and the last
+    const pick2 = [...new Set([0, vs.length - 1])].map(k => vs[k].barId);
+    const imgs = await Promise.all(pick2.map(mascotImage));
+    const mw = 220, gap = 10, totalW = imgs.length * mw + (imgs.length - 1) * gap, mx0 = 790 - totalW / 2;
+    imgs.forEach((im, k) => { if (!im) return; c.save(); c.translate(mx0 + k * (mw + gap) + mw / 2, 1100); c.rotate((k ? 5 : -5) * Math.PI / 180); c.drawImage(im, -mw / 2, -mw * 1.11, mw, mw * 1.11); c.restore(); });
     // travelers
     const P = trail.players, F = trail.final;
     c.fillStyle = INK; c.font = '26px "Special Elite"'; spaced(c, 'THE TRAVELERS', 116, 588, 6);
@@ -216,15 +225,20 @@ const Keepsake = (() => {
     P.forEach((p, i) => {
       const y = 660 + i * lineH;
       c.fillStyle = INK; c.font = `${nameF}px "Alfa Slab One"`;
-      fitLeft(c, p.name + (F.marshals.includes(i) ? '  \u2605' : ''), 116, y, 780);
+      fitLeft(c, p.name + (F.marshals.includes(i) ? '  \u2605' : ''), 116, y, 560);
       c.fillStyle = OXBLOOD; c.font = `italic ${supF}px "IM Fell English"`;
-      fitLeft(c, F.sups[i], 116, y + supF * 1.15, 780);
+      fitLeft(c, F.sups[i], 116, y + supF * 1.15, 560);
     });
     // footer
     c.fillStyle = INK; c.font = '22px "Special Elite"'; c.textAlign = 'right';
     c.fillText(`${trail.visits.length} stops \u00b7 ${P.length} travelers \u00b7 ${TOWN.population} \u00b7 \u201c${TOWN.motto}\u201d`, W - 80, H - 76);
     c.textAlign = 'left';
     return cv;
+  }
+  function mascotImage(id) {
+    const svg = mascotSVG(id, '', 'idle', 'xmlns="http://www.w3.org/2000/svg" width="400" height="444"')
+      .replace('<ellipse class="mc-shadow"', '<style>.mc-ko,.mc-m-o,.mc-m-open,.mc-spark{opacity:0}</style><ellipse class="mc-shadow"');
+    return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
   }
   function spaced(c, text, x, y, sp) { for (const ch of text) { c.fillText(ch, x, y); x += c.measureText(ch).width + sp; } }
   function fitLeft(c, text, x, y, maxW) {
@@ -249,16 +263,16 @@ const Keepsake = (() => {
     c.fillStyle = '#f6dfa8'; c.beginPath(); c.arc(ix + iw / 2, iy + ih * .58, 40, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#4f7a5a'; c.beginPath(); c.moveTo(ix, iy + ih * .62); c.quadraticCurveTo(ix + iw * .5, iy + ih * .45, ix + iw, iy + ih * .64); c.lineTo(ix + iw, iy + ih); c.lineTo(ix, iy + ih); c.fill();
     c.fillStyle = '#9fbcae'; c.beginPath(); c.moveTo(ix + iw * .42, iy + ih); c.quadraticCurveTo(ix + iw * .5, iy + ih * .8, ix + iw * .55, iy + ih * .64); c.lineTo(ix + iw * .6, iy + ih * .64); c.quadraticCurveTo(ix + iw * .62, iy + ih * .82, ix + iw * .7, iy + ih); c.fill();
-    drawIconCanvas(c, 'wheel', OXBLOOD, ix + iw / 2, iy + ih * .32, 54);
+    c.save(); c.translate(ix + iw * .18, iy + ih * .5); c.scale(1.3, 1.3); c.fillStyle = INK; c.fill(new Path2D(KY.horse.run)); c.restore();
     c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(ix, iy, iw, ih);
     c.fillStyle = INK; c.font = '30px "Alfa Slab One"'; c.textAlign = 'left'; c.fillText('5\u00a2', ix + 10, iy + 36);
-    c.font = '15px "Special Elite"'; c.textAlign = 'center'; c.fillText('CORDIAL BEND KY', ix + iw / 2, iy + ih - 10); c.textAlign = 'left';
+    c.font = '15px "Special Elite"'; c.textAlign = 'center'; c.fillText('CORDIAL FALLS KY', ix + iw / 2, iy + ih - 10); c.textAlign = 'left';
   }
   function postmark(c, cx, cy, r, date) {
     c.save(); c.strokeStyle = 'rgba(43,33,24,.78)'; c.fillStyle = 'rgba(43,33,24,.78)'; c.lineWidth = 4;
     c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, r - 14, 0, Math.PI * 2); c.stroke();
-    arcText(c, 'CORDIAL BEND \u00b7 KY', cx, cy, r - 30, -Math.PI / 2, true, Math.PI * .9, 22, TYPE);
+    arcText(c, 'CORDIAL FALLS \u00b7 KY', cx, cy, r - 30, -Math.PI / 2, true, Math.PI * .9, 22, TYPE);
     arcText(c, 'LOST ALE TRAIL', cx, cy, r - 30, Math.PI / 2, false, Math.PI * .8, 20, TYPE);
     c.font = '24px "Special Elite"'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(date, cx, cy);
     c.lineWidth = 4;
