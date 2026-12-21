@@ -1,0 +1,209 @@
+# The Lost Ale Trail — Build Log
+
+## The plan (written before any code)
+
+**Premise.** Cordial Bend, Kentucky (pop. 1,204 and two mules) is a fictional river town on the
+Fiddleback River. Ten invented bars sit along its crooked streets. A group of 2–8 friends
+passes one phone around, takes turns picking the next stop, and plays one short event per bar.
+At last call they walk down to the ferry landing at dawn. Everything ends in a stamped passport.
+
+**Stack.** Plain HTML/CSS/JS, no build step, no dependencies, no network calls at runtime.
+Fonts are self-hosted (`assets/fonts`) so the canvas postcard can use them.
+
+```
+index.html          one page, one #app root, shared SVG filter defs
+css/style.css       paper, ink, stamps, layouts, animations
+js/data.js          town, 10 bars, events, encounters, ballots, superlatives, recap lines
+js/art.js           icons (SVG path strings shared by SVG + Canvas), roughen(), bar scenes,
+                    map renderer, canvas stamp renderer
+js/minigames.js     5 tap mini-games, each a self-contained module with the same interface
+js/app.js           state, storage, screen router, game flow
+js/keepsake.js      passport book, recap generator, postcard PNG export, saved trails
+```
+
+**Flow / state machine.**
+`cover → setup → map ⇄ (walk → [encounter] → arrive → event → [ballot] → stamp) × N → lastcall → finale → keepsake`
+
+The state is saved to `localStorage` after every step. A refresh lands you back where you were
+(mid-mini-game resumes at the next player's turn).
+
+**Event mix across the 10 bars** (one signature event per bar, so every bar plays differently):
+
+| Bar | Event | Type |
+|---|---|---|
+| The Wobbly Filly | Derby Dash (tap-mash race) | mini-game, everyone plays |
+| Limestone & Lantern | Echo Lanterns (repeat the sequence) | mini-game, everyone plays |
+| The Paddlewheel Parlor | Steer Through the Fog | navigator choice |
+| The Fiddlehead Fox | Jukebox Rhythm (tap on the beat) | mini-game, everyone plays |
+| The Copper Still | Miss Opal's Ledger | group vote (point on three) |
+| The Possum's Porch | Firefly Catch | mini-game, everyone plays |
+| The Rusty Horseshoe | Horseshoe Toss (power meter) | mini-game, everyone plays |
+| Dog-Eared & Dusty | Margin Notes Quiz (questions about *tonight's* stories) | quiz, pass around |
+| The Velvet Mule | The Password | navigator choice + luck |
+| The Neon Catfish | Karaoke Duet | group vote + choice |
+
+Extras: occasional **street encounters** while walking between bars, and occasional
+**barstool ballots** (quick "who's most likely to…" votes) after an event. Both feed the
+superlatives at the end.
+
+**Scoring.** Points come only from events (mini-game ranks, choices, votes, quiz answers).
+Nothing tracks or rewards drinking. Each event also gives out *trait tags* (charm, rhythm,
+aim, brains, luck, heart, mischief, speed, captain, nightowl). At the end every player gets
+one unique superlative chosen from their strongest tag.
+
+**Milestones.** M1 cover + setup + map → M2 visits + events + stamps → M3 scoring + last call →
+M4 keepsake + postcard + saved trails → M5 polish + deploy. Each milestone gets tested with
+automated 2-player and 6-player playthroughs in a 390×844 mobile viewport, plus screenshots.
+
+---
+
+## Milestone notes
+
+_(appended as work progresses)_
+
+### M1: cover, player setup, map ✅
+- Built: travel-poster cover (sunburst, river, town silhouette, riverboat), Passport Office setup
+  (2–8 names, trip date, trail length), welcome card, and a hand-drawn SVG map of Cordial Bend
+  with all 10 bars, streets, the Fiddleback River, bridge, courthouse, water tower and trees.
+- Hand-drawn look comes from a seeded `wobble()` + Catmull-Rom smoothing on every line, so the
+  map is identical on every load and costs nothing per frame (no SVG displacement filters on the map).
+- Tested: 2-player and 6-player setups in a 390×844 viewport, no console errors.
+- Fixed after screenshots: the river label ran under the bridge, the courthouse label was clipped,
+  the "Head to The Fiddlehead Fox" button wrapped to two lines (now "Head There →"), and the
+  Wobbly Filly had the same horseshoe icon as the Rusty Horseshoe (now a trophy; the Horseshoe
+  keeps its upside-down shoe, which is its story).
+
+### M2: bar visits, events, stamps ✅
+- Built: arrival screens (a hand-drawn storefront per bar, sign plate, bartender, tap handle,
+  story with drop cap), 10 signature events (5 mini-games, 2 navigator choices, 2 group votes,
+  1 quiz built from *that night's* stories), street encounters on the walk, barstool ballots,
+  and canvas-rendered rubber stamps (10 shapes, arc text, ink wear) with a thunk + splat + haptic tick.
+- The sky in each storefront scene darkens stop by stop (dusk → stars), and the final scene is dawn.
+- Tested: full automated games with 2 and 6 players (fast mode), plus real-speed mid-play
+  screenshots of every mini-game. Mid-game reload resumes in the right place.
+- Fixed after testing: top bar said "Stop 5" on the stop-4 stamp screen; navigator bonus gave a
+  `captain` tag every stop, so everyone's superlative came out as a captain one; the moon drifted
+  behind the Neon Catfish sign; the Porch tagline wrapped; stamp icons were too small; a dashed
+  "where the stamp goes" circle stayed visible under non-round stamps; scoreless mini-game ties
+  produced "everyone kept the best time (0 points)".
+
+### M3: scoring + last call ✅
+- Points only come from events (mini-game ranks, choices, votes, quiz answers, ballots, a small
+  navigator bonus). Each event also hands out trait tags; at the end a greedy pass gives every
+  player one unique superlative from their strongest tag (fallback list if someone has none).
+- Last call: swinging brass bell, closing lines naming the last bar, then a dawn walk to the
+  Ferry Landing that names players (whoever has the most `rhythm` is "still humming"), and a
+  final tally with count-up numbers and a Grand Marshal ribbon (ties share it).
+- Tested at real speed with 8 players / 9 stops. Fixed: the "Walk to the Ferry Landing" button
+  wrapped; the sun was hidden behind the hills; "8 more friends" now reads "eight more friends".
+
+### M4: keepsake book, postcard export, saved trails ✅
+- Passport book: swipeable pages (scroll-snap): leather cover with foil type, Bearers page with a
+  joke machine-readable zone, Visas & Entries (4 stamps per page, hand-placed jitter, "room for
+  next time" slots), Superlatives, a generated recap, Write-a-Memory boxes (autosave, "saved ✓"),
+  and the postcard page.
+- Postcard: 1800×1200 PNG drawn on canvas: "Greetings from CORDIAL BEND", perforated 5¢ stamp,
+  postmark with cancellation lines, a collage of that night's stamps, every traveler with their
+  superlative. Uses Web Share (files) when the phone supports it, otherwise a download link.
+- Saved trails: finished trails move to "Old passports in the drawer" on the cover and reopen
+  after a reload; memories persist.
+- Fixed: six stamps per page overflowed (now four), the MRZ line overran the page number, the
+  "KENTUCKY" lettering ran into the date line on the postcard, and the footer could collide with
+  the last traveler on an 8-person postcard.
+
+### M5: polish, juice, deploy
+- Juice (no sound anywhere): stamps thunk down with blur → overshoot → wobble, a colored ink
+  splat ring, a page shake and a short vibration on phones that support it; a check mark thunks
+  onto the map pin of the bar you just left; the trail inks itself in with a glowing lantern
+  walking along it; arrival signs swing like hanging shingles; cover sunburst slowly turns and the
+  riverboat bobs; pass-the-phone names "deal" in like a card; points pop; final tally counts up;
+  the last-call bell rings three times; the dawn sun rises at the Ferry Landing.
+- Group requests: the crew (Hunter, Christoph, Rocio, Charlotte, Gene, Martin) is pre-filled on the
+  setup screen and still fully editable/clearable. New optional "Who's the Kentucky local?" pick
+  (defaults to Hunter): the local navigates first, gets a Local Guide badge in the passport, and a
+  line in the recap. All play happens in the app, with no drinking mechanics of any kind.
+- Quality-of-life: "Oops, tapped the wrong name" undo on group votes and ballots (votes only;
+  undo on quiz/luck choices would let people re-roll); the phone's back button opens the menu
+  instead of leaving mid-trail; the screen stays awake during a trail (Wake Lock API, where
+  supported); home-screen icon + web manifest; `prefers-reduced-motion` respected.
+- Timing (real-speed automated runs, 7 stops): the app's own time (animations, countdowns,
+  mini-games) is ~3 min for 2 players and ~5.5 min for 6. Adding human time (reading each story
+  aloud ~1 min, choosing on the map, passing the phone, the ending), a game takes roughly
+  **16–18 min for 2 players and 20–23 min for 6**. The 5-stop and 9-stop options are there if
+  the group wants shorter or longer.
+
+---
+
+## Easy vs. hard
+
+**Worked first time**
+- The core flow/state machine and localStorage save/resume: a reload mid-game always landed in
+  the right place on the first test.
+- Sharing icon geometry between SVG (via `<mask>`) and Canvas (via `destination-out`): one
+  definition, two renderers, no drift between the on-screen stamp and the postcard.
+- Canvas stamps with arc text and ink wear looked right on the first render.
+- Pass-and-play turn handling and per-turn resume.
+
+**Needed several rounds of fixes**
+- Layout at real phone sizes: buttons wrapping to two lines, labels colliding on the map, six
+  stamps overflowing a passport page, the postcard header text overlapping. Each was only visible
+  in screenshots.
+- Balance of the superlatives: an innocent "captain" tag on the navigator bonus made every
+  superlative a captain one until I removed it.
+- Edge cases in generated text: ties (including all-zero ties), 2-player votes, 8-player lists,
+  number words ("8 more friends" → "eight").
+- Test automation itself: fast-mode shortcuts (no rhythm notes in a 600 ms song) produced fake
+  "bugs", and CSS entrance animations made early screenshots look washed out.
+
+**Would be hard to make reliable in a real product**
+- *Mini-game fairness across devices.* Tap-rate and timing games depend on touch latency and
+  frame rate; an old Android and a new iPhone won't produce comparable scores. Fine for one phone
+  passed around one table; not fine for leaderboards.
+- *Postcard export on every browser.* Canvas + webfonts + Web Share with files works on modern
+  iOS/Android, but older iOS Safari, in-app browsers (Instagram/Facebook webviews) and some
+  privacy modes block downloads or sharing. A real product would want a server-side renderer.
+- *localStorage as the only copy.* iOS can evict site data after ~7 days of no use, private tabs
+  forget everything, and clearing the browser wipes the drawer. The keepsake would need export /
+  cloud backup to be truly durable.
+- *The "point on three" vote* relies on the group being honest and tapping the right name; the
+  undo helps, but there's no way to verify.
+- *Generated recap prose.* Template text reads warmly for typical games, but combinatorial edge
+  cases (odd names, many ties, very short trails) need ongoing proofreading.
+
+---
+
+## Placeholders to tune after playtesting
+
+Every number below is a first guess. They all live in `BALANCE` in `js/data.js` unless noted.
+
+| Knob | Current | Where |
+|---|---|---|
+| Trail lengths (stops) | 5 / **7** (default) / 9 | `BALANCE.trailLengths` |
+| Time estimates shown on setup | ~12 / ~20 / ~28 min | `BALANCE.trailLengths[].est` |
+| Mini-game points by place | 1st 5, 2nd 3, 3rd 2 | `miniRankPoints` |
+| Mini-game participation points | 1 | `miniParticipation` |
+| Group vote winner | 3 | `voteWinPoints` |
+| Split-decision vote (everyone) | 1 | `splitVotePoints` |
+| Quiz correct / wrong | 3 / 0 | `quizCorrect`, `quizWrong` |
+| Barstool ballot winner | 1 | `ballotPoints` |
+| Navigator bonus per stop | 1 | `navigatorBonus` |
+| Street encounter odds per walk | 35% | `encounterOdds` |
+| Barstool ballot odds per stop | 50% | `ballotOdds` |
+| "Risky" choice success odds | 50% | `luckOdds` |
+| Choice / encounter outcome points | 0–4 each (+1 group) | inline in `BARS[].event.options`, `ENCOUNTERS` |
+| Derby Dash length | 5000 ms | `derbyMs` |
+| Derby "finish line" taps | 45 | `js/minigames.js` (derby) |
+| Firefly Catch length | 9000 ms | `fireflyMs` |
+| Firefly spawn interval / lifetime | 300–620 ms / 1000–1600 ms | `js/minigames.js` (firefly) |
+| Jukebox Rhythm length | 11000 ms | `rhythmMs` |
+| Rhythm tempo / note travel / skip & double odds | 600 ms beat / 1500 ms / 12% & 22% | `js/minigames.js` (rhythm) |
+| Rhythm hit windows | ±110 ms perfect (2), ±240 ms good (1) | `js/minigames.js` (rhythm) |
+| Echo Lanterns start / max length | 3 / 9 | `echoMax`, `start` in minigames.js |
+| Echo flash speed | 520 ms → min 260 ms | `js/minigames.js` (echo) |
+| Horseshoe throws | 3 | `horseshoeThrows` |
+| Horseshoe zones (distance from 0.81) | ringer <.04, leaner <.09, close <.16 | `js/minigames.js` (horseshoe) |
+| Horseshoe meter speed / speed-up per throw | 1.05 / +0.18 cycles/s | `js/minigames.js` (horseshoe) |
+| Countdown step | 620 ms | `MG.countdown` |
+| Walk (trail-inking) animation | 1600 ms | `walkMs` |
+| Mini-game quip thresholds | per game | `quip()` in each mini-game |
+| Superlative tag per mini-game win | derby→speed, echo→brains, rhythm→rhythm, firefly→luck, horseshoe→aim | `tag` in each mini-game |
